@@ -104,7 +104,60 @@ schakelaars circa 25. Dat past op één bord.
    in deze map.
 4. Frontplaat ontwerpen en laten snijden; pas daarna solderen en inbouwen.
 
-## 4. Structuur van deze map
+## 4. WinWing / WINCTRL als alternatief voor zelfbouw
+
+WinWing (heet sinds kort WINCTRL) verkoopt goedkope plug-and-play 737-panelen
+met ondersteuning voor PMDG en Zibo. Stand november 2026, lanceerprijzen excl.
+btw, verzending en invoerkosten:
+
+| Product | Prijs | Vervangt |
+|---|---|---|
+| PAP 3 (MCP) | ca. $ 150; versie met magnetische schakelaars ca. $ 227 | Fase 1 |
+| EFIS links / rechts | ca. $ 80 per stuk | Fase 1 |
+| CDU (PFP 3N) | ca. $ 130 | Fase 3 |
+| Cyber Taurus 737-yoke (force feedback, 1:1) | aangekondigd maart 2026, prijs en leverdatum niet gevonden | Fase 0/8 |
+
+Niet gevonden in het 737-aanbod: overhead (wel voor de A320, $ 349,95),
+throttle quadrant, pedestal-panelen en gear-hendel.
+
+Gevolg voor het plan: MCP, EFIS en CDU voor samen zo'n $ 440 kopen is nauwelijks
+duurder dan zelfbouw en scheelt maanden. Zelfbouw met MobiFlight blijft nodig
+voor wat WinWing niet levert: overhead, pedestal, gear-hendel, autobrake.
+Hoofdstuk 3 blijft staan als naslag voor wie het MCP toch zelf wil bouwen.
+
+## 5. Mixed reality: van halve naar hele cockpit
+
+Met een VR-bril met passthrough (bv. Meta Quest 3) zie je je echte panelen en
+handen, en vult de sim de rest in: buitenbeeld, overhead, F/O-zijde, romp.
+
+Wat het oplevert:
+
+- Geen shell, projectoren of grote schermen nodig (fase 8 vervalt grotendeels).
+- Echt 3D-buitenbeeld met diepte, rondom.
+- Alles wat je niet bouwt, is er virtueel toch.
+
+Wat het kost:
+
+- Echte panelen zie je via de camera's van de bril: korrelig, kleine tekst en
+  displays zijn slecht leesbaar. Laat PFD/ND/EICAS daarom virtueel en bouw
+  alleen wat je aanraakt: MCP, EFIS, CDU-toetsen, throttle, yoke, schakelaars.
+- De echte hardware moet op dezelfde plek staan als in de virtuele cockpit,
+  anders grijp je mis. Maatvoering 1:1 wordt dus belangrijker, niet minder.
+- Zware grafische kaart nodig; uitlijning kan verlopen; een bril op is
+  vermoeiender op lange vluchten en je vliegt altijd alleen.
+
+Software:
+
+- X-Plane 12.4.3 krijgt ingebouwde mixed reality met uitlijning via geprinte
+  QR-markers. Of de Quest 3 daarbij werkt, is in de bronnen tegenstrijdig.
+- XP-Passthrough: plugin voor X-Plane met "vensters" waar de echte wereld
+  doorheen komt.
+- PassthroughForge: voor MSFS 2020/2024 met Quest 3 via Virtual Desktop.
+
+Geen van deze is hier getest. Probeer het eerst met alleen yoke en throttle
+voordat je de cockpit eromheen ontwerpt.
+
+## 6. Structuur van deze map
 
 Wordt gevuld naarmate het project vordert:
 
@@ -120,9 +173,11 @@ Wordt gevuld naarmate het project vordert:
 Let op: `platformio.ini` in de hoofdmap hoort bij de beregeningscomputer. Eigen
 firmware voor de cockpit krijgt een eigen PlatformIO-project onder `firmware/`.
 
-## 5. Nog te beslissen
+## 7. Nog te beslissen
 
 - Sim: MSFS + PMDG of X-Plane + Zibo
 - Budget en beschikbare ruimte, die bepalen hoe ver de fases gaan
 - Alleen captain-zijde of tweepersoons
 - Zelf frontplaten maken of kopen
+- Mixed reality (bril) of schermen/projectie: bepaalt of displays en shell gebouwd worden
+- MCP/EFIS/CDU kopen bij WinWing of zelf bouwen
