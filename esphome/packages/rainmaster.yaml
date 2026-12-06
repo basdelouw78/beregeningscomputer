@@ -62,6 +62,18 @@ esp32:
   board: esp32-s3-devkitc-1
   framework:
     type: esp-idf
+    # Forceert quad-SPI PSRAM in het sdkconfig-bestand. Zonder deze
+    # expliciete opties bleek op N8R2-modules "PSRAM: Available: NO" in de
+    # boot-log te verschijnen: de losse psram:-sectie hieronder zet de
+    # juiste optie meestal ook al, maar niet altijd sluitend genoeg voor
+    # dit specifieke chipvariant (N8R2 = quad-SPI PSRAM, 2 MB — in
+    # tegenstelling tot de octal-SPI PSRAM op bv. N16R8-varianten, waar
+    # het standaard "esp32-s3-devkitc-1"-boardprofiel eerder op is
+    # afgestemd).
+    sdkconfig_options:
+      CONFIG_SPIRAM: "y"
+      CONFIG_SPIRAM_MODE_QUAD: "y"
+      CONFIG_SPIRAM_SPEED_40M: "y"
 
 # N8R2 = 2 MB PSRAM in quad-SPI modus (niet octal)
 psram:
