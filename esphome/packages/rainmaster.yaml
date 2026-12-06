@@ -8,10 +8,10 @@
 # esphome/rainmaster-local.yaml.example in deze repo, en README.md).
 # Zelfde aanpak als andere gedeelde ESPHome-projecten (bv. watermeterkits):
 #   packages:
-#     basdelouw78.rainmaster: github://basdelouw78/beregeningscomputer/esphome/packages/rainmaster.yaml@main
+#     basdelouw78.rainmaster: github://basdelouw78/rainmaster/esphome/packages/rainmaster.yaml@main
 #
 # Zelfde hardware als de custom firmware in de repo-root:
-#   MCU:     ESP32-S3-WROOM-1U-N8R2 (8 MB flash, 2 MB quad-SPI PSRAM)
+#   MCU:     ESP32-S3-WROOM N16R8(V) (16 MB flash, 8 MB octal-SPI PSRAM)
 #   Display: 4" ILI9488 SPI TFT, 8-pins module met XPT2046-touch en SD
 #
 # Verschillen t.o.v. de custom C++ firmware:
@@ -25,28 +25,31 @@
 #    Assistant, niet via het touchscreen — dat kon in de originele
 #    firmware ook niet.
 #
-# BELANGRIJK: de SPI-pinnen hieronder zijn PLACEHOLDERS. Pas ze aan naar
-# je eigen bedrading — dat kan door dezelfde substitution(s) opnieuw te
-# zetten in je persoonlijke config (die wint dan van de waarde hier).
+# De SPI-pinnen hieronder zijn afgestemd op een bevestigd werkende
+# bedrading/opstelling voor dit scherm. Wijk je af, pas ze dan aan door
+# dezelfde substitution(s) opnieuw te zetten in je persoonlijke config
+# (die wint dan van de waarde hier).
 ####################################################################
 
 substitutions:
-  fw_version: "v2.0.0-esphome"
+  fw_version: "v1.0.0-pre-esphome"
 
   # ---- SPI-buspinnen (gedeeld door display, touch) ----
-  pin_sclk: GPIO12
+  pin_sclk: GPIO10
   pin_mosi: GPIO11
-  pin_miso: GPIO13
+  pin_miso: GPIO17
   # ---- Display ----
-  pin_tft_cs: GPIO10
-  pin_tft_dc: GPIO9
-  pin_tft_rst: GPIO8
+  pin_tft_cs: GPIO5
+  pin_tft_dc: GPIO6
+  pin_tft_rst: GPIO21
   pin_backlight: GPIO38
   # ---- Touch (XPT2046) ----
-  pin_touch_cs: GPIO4
-  # pin_touch_irq: GPIO7        # optioneel; zonder IRQ wordt gepolld
-  # ---- SD-kaart (gereserveerd, momenteel ongebruikt) ----
-  pin_sd_cs: GPIO5
+  pin_touch_cs: GPIO7
+  pin_touch_irq: GPIO16
+  # ---- SD-kaart (gereserveerd, momenteel ongebruikt; pin niet bevestigd —
+  # kwam niet voor in de bekende werkende bedrading, dus pas aan als je
+  # SD-ondersteuning toevoegt en de echte CS-pin kent) ----
+  pin_sd_cs: GPIO4
 
 esphome:
   min_version: "2025.5.0"
@@ -62,23 +65,18 @@ esp32:
   board: esp32-s3-devkitc-1
   framework:
     type: esp-idf
-    # Forceert quad-SPI PSRAM in het sdkconfig-bestand. Zonder deze
-    # expliciete opties bleek op N8R2-modules "PSRAM: Available: NO" in de
-    # boot-log te verschijnen: de losse psram:-sectie hieronder zet de
-    # juiste optie meestal ook al, maar niet altijd sluitend genoeg voor
-    # dit specifieke chipvariant (N8R2 = quad-SPI PSRAM, 2 MB — in
-    # tegenstelling tot de octal-SPI PSRAM op bv. N16R8-varianten, waar
-    # het standaard "esp32-s3-devkitc-1"-boardprofiel eerder op is
-    # afgestemd).
+    # N16R8(V)-modules hebben octal-SPI PSRAM (niet quad). Deze expliciete
+    # sdkconfig_options forceren dat zodat PSRAM-detectie niet afhankelijk
+    # is van het standaard "esp32-s3-devkitc-1"-boardprofiel.
     sdkconfig_options:
       CONFIG_SPIRAM: "y"
-      CONFIG_SPIRAM_MODE_QUAD: "y"
-      CONFIG_SPIRAM_SPEED_40M: "y"
+      CONFIG_SPIRAM_MODE_OCTAL: "y"
+      CONFIG_SPIRAM_SPEED_80M: "y"
 
-# N8R2 = 2 MB PSRAM in quad-SPI modus (niet octal)
+# N16R8(V) = 8 MB PSRAM in octal-SPI modus (niet quad)
 psram:
-  mode: quad
-  speed: 40MHZ
+  mode: octal
+  speed: 80MHZ
 
 logger:
 
@@ -141,18 +139,13 @@ display:
     cs_pin: ${pin_tft_cs}
     dc_pin: ${pin_tft_dc}
     reset_pin: ${pin_tft_rst}
-    color_order: BGR      # wissel naar RGB als kleuren omgedraaid ogen
+    color_order: RGB      # wissel naar BGR als kleuren omgedraaid ogen
     invert_colors: false
     auto_clear_enabled: false
     update_interval: never   # LVGL tekent en flusht zelf
-    # Op ESP-IDF lopen deze SPI-pinnen via de GPIO-matrix (niet de
-    # snellere, native IOMUX-route die het Arduino-framework hier
-    # gebruikte). 40MHz bleek op echte hardware een volledig leeg scherm
-    # te geven zonder enige foutmelding (geen crash, ili9xxx/LVGL loggen
-    # "schoon") — vermoedelijk signaalintegriteit. Lager als test; werkt
-    # dit, dan kun je voorzichtig weer omhoog zoeken naar de hoogst
-    # betrouwbare snelheid.
-    data_rate: 10MHz
+    # 27MHz: zelfde snelheid als de bevestigd werkende bedrading/firmware
+    # voor dit scherm (SPI_FREQUENCY=27000000).
+    data_rate: 27MHz
 
 touchscreen:
   platform: xpt2046
@@ -160,7 +153,7 @@ touchscreen:
   display: tft
   spi_id: tft_bus
   cs_pin: ${pin_touch_cs}
-  # interrupt_pin: ${pin_touch_irq}
+  interrupt_pin: ${pin_touch_irq}
   update_interval: 50ms
   # Startwaarden overgenomen uit de touchkalibratie van de C++ firmware
   # (config.h: TOUCH_CAL_X0/X1/Y0/Y1). Coördinatensystemen verschillen
