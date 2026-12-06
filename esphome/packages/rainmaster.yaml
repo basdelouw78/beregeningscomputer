@@ -145,6 +145,14 @@ display:
     invert_colors: false
     auto_clear_enabled: false
     update_interval: never   # LVGL tekent en flusht zelf
+    # Op ESP-IDF lopen deze SPI-pinnen via de GPIO-matrix (niet de
+    # snellere, native IOMUX-route die het Arduino-framework hier
+    # gebruikte). 40MHz bleek op echte hardware een volledig leeg scherm
+    # te geven zonder enige foutmelding (geen crash, ili9xxx/LVGL loggen
+    # "schoon") — vermoedelijk signaalintegriteit. Lager als test; werkt
+    # dit, dan kun je voorzichtig weer omhoog zoeken naar de hoogst
+    # betrouwbare snelheid.
+    data_rate: 10MHz
 
 touchscreen:
   platform: xpt2046
