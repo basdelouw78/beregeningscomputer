@@ -1,0 +1,1223 @@
+[
+  {
+    "id": "e1d0000000000001",
+    "type": "tab",
+    "label": "Energiedashboard",
+    "disabled": false,
+    "info": "Eigen energiedashboard voor Victron ESS + DESS.\n\nOpen na deployen: `https://<cerbo-ip>:1881/energie` (of http://...:1880/energie).\nPas eerst de node **Instellingen** aan. Zie README.md in de repository."
+  },
+  {
+    "type": "comment",
+    "name": "1. Instellingen — pas deze node aan en deploy",
+    "info": "",
+    "id": "e1d0000000000101",
+    "z": "e1d0000000000001",
+    "x": 220,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "type": "inject",
+    "name": "Bij start",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "id": "e1d0000000000104",
+    "z": "e1d0000000000001",
+    "x": 110,
+    "y": 80,
+    "wires": [
+      [
+        "e1d0000000000102"
+      ]
+    ]
+  },
+  {
+    "id": "e1d0000000000102",
+    "type": "function",
+    "name": "Instellingen",
+    "func": "// ===== PAS HIER JE EIGEN WAARDEN AAN =====\nconst cfg = {\n    // Standaardvermogens voor geforceerd laden / ontladen (W).\n    // Kun je ook per keer aanpassen in het dashboard.\n    chargeW: 8500,\n    dischargeW: 12000,\n\n    // Wat de \"normale\" ESS-waarden zijn waarnaar we terugzetten\n    // als je een geforceerde stand verlaat.\n    normalSetpoint: 30,      // net-setpoint in W (Instellingen > ESS > Grid setpoint)\n    normalEssState: 10,      // 10 = Optimized zonder BatteryLife, 1 = met BatteryLife\n    normalDvccCurrent: -1,   // DVCC max laadstroom (A), -1 = geen limiet\n\n    // Stroomprijs = marktprijs incl. btw (EnergyZero) + opslag + energiebelasting.\n    // Vul hier de bedragen van je eigen contract in (in euro per kWh, incl. btw).\n    inkoopOpslag: 0.0200,\n    energiebelasting: 0.1108\n};\n// ==========================================\nflow.set('cfg', cfg);\nnode.status({ fill: 'green', shape: 'dot', text: 'ingesteld' });\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "z": "e1d0000000000001",
+    "x": 300,
+    "y": 80,
+    "wires": [
+      [
+        "e1d0000000000103"
+      ]
+    ]
+  },
+  {
+    "type": "comment",
+    "name": "2. Victron-waarden inlezen (de naam van elke node is de sleutel)",
+    "info": "",
+    "id": "e1d0000000000106",
+    "z": "e1d0000000000001",
+    "x": 260,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Dc/Battery/Soc",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Dc/Battery/Soc",
+      "name": "/Dc/Battery/Soc",
+      "type": "float"
+    },
+    "name": "soc",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000108",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 180,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Dc/Battery/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Dc/Battery/Power",
+      "name": "/Dc/Battery/Power",
+      "type": "float"
+    },
+    "name": "battP",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000109",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 180,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/Grid/L1/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/Grid/L1/Power",
+      "name": "/Ac/Grid/L1/Power",
+      "type": "float"
+    },
+    "name": "gridL1",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000010a",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 220,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/Grid/L2/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/Grid/L2/Power",
+      "name": "/Ac/Grid/L2/Power",
+      "type": "float"
+    },
+    "name": "gridL2",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000010b",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 220,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/Grid/L3/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/Grid/L3/Power",
+      "name": "/Ac/Grid/L3/Power",
+      "type": "float"
+    },
+    "name": "gridL3",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000010c",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 260,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/Consumption/L1/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/Consumption/L1/Power",
+      "name": "/Ac/Consumption/L1/Power",
+      "type": "float"
+    },
+    "name": "consL1",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000010d",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 260,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/Consumption/L2/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/Consumption/L2/Power",
+      "name": "/Ac/Consumption/L2/Power",
+      "type": "float"
+    },
+    "name": "consL2",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000010e",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 300,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/Consumption/L3/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/Consumption/L3/Power",
+      "name": "/Ac/Consumption/L3/Power",
+      "type": "float"
+    },
+    "name": "consL3",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000010f",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 300,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Dc/Pv/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Dc/Pv/Power",
+      "name": "/Dc/Pv/Power",
+      "type": "float"
+    },
+    "name": "pvDc",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000110",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 340,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/PvOnGrid/L1/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/PvOnGrid/L1/Power",
+      "name": "/Ac/PvOnGrid/L1/Power",
+      "type": "float"
+    },
+    "name": "pvGridL1",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000111",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 340,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/PvOnGrid/L2/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/PvOnGrid/L2/Power",
+      "name": "/Ac/PvOnGrid/L2/Power",
+      "type": "float"
+    },
+    "name": "pvGridL2",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000112",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 380,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/PvOnGrid/L3/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/PvOnGrid/L3/Power",
+      "name": "/Ac/PvOnGrid/L3/Power",
+      "type": "float"
+    },
+    "name": "pvGridL3",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000113",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 380,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/PvOnOutput/L1/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/PvOnOutput/L1/Power",
+      "name": "/Ac/PvOnOutput/L1/Power",
+      "type": "float"
+    },
+    "name": "pvOutL1",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000114",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 420,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/PvOnOutput/L2/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/PvOnOutput/L2/Power",
+      "name": "/Ac/PvOnOutput/L2/Power",
+      "type": "float"
+    },
+    "name": "pvOutL2",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000115",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 420,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/PvOnOutput/L3/Power",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/PvOnOutput/L3/Power",
+      "name": "/Ac/PvOnOutput/L3/Power",
+      "type": "float"
+    },
+    "name": "pvOutL3",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000116",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 460,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/Ac/ActiveIn/Source",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/Ac/ActiveIn/Source",
+      "name": "/Ac/ActiveIn/Source",
+      "type": "enum"
+    },
+    "name": "acSource",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000117",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 460,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.system/0",
+    "path": "/DynamicEss/TargetSoc",
+    "serviceObj": {
+      "service": "com.victronenergy.system/0",
+      "name": "com.victronenergy.system/0"
+    },
+    "pathObj": {
+      "path": "/DynamicEss/TargetSoc",
+      "name": "/DynamicEss/TargetSoc",
+      "type": "float"
+    },
+    "name": "dessTargetSoc",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000118",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 500,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/DynamicEss/Mode",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/DynamicEss/Mode",
+      "name": "/Settings/DynamicEss/Mode",
+      "type": "enum"
+    },
+    "name": "dessMode",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d0000000000119",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 500,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/CGwacs/AcPowerSetPoint",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/CGwacs/AcPowerSetPoint",
+      "name": "/Settings/CGwacs/AcPowerSetPoint",
+      "type": "integer"
+    },
+    "name": "setpoint",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000011a",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 540,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/CGwacs/MaxChargePower",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/CGwacs/MaxChargePower",
+      "name": "/Settings/CGwacs/MaxChargePower",
+      "type": "integer"
+    },
+    "name": "maxCharge",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000011b",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 540,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/CGwacs/MaxDischargePower",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/CGwacs/MaxDischargePower",
+      "name": "/Settings/CGwacs/MaxDischargePower",
+      "type": "integer"
+    },
+    "name": "maxDischarge",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000011c",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 580,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/CGwacs/BatteryLife/State",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/CGwacs/BatteryLife/State",
+      "name": "/Settings/CGwacs/BatteryLife/State",
+      "type": "enum"
+    },
+    "name": "essState",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000011d",
+    "z": "e1d0000000000001",
+    "x": 400,
+    "y": 580,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/SystemSetup/MaxChargeCurrent",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/SystemSetup/MaxChargeCurrent",
+      "name": "/Settings/SystemSetup/MaxChargeCurrent",
+      "type": "float"
+    },
+    "name": "dvccCurrent",
+    "onlyChanges": false,
+    "roundValues": "1",
+    "id": "e1d000000000011e",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 620,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "type": "victron-input-vebus",
+    "service": "com.victronenergy.vebus/276",
+    "path": "/Mode",
+    "serviceObj": {
+      "service": "com.victronenergy.vebus/276",
+      "name": "MultiPlus/Quattro — KIES JE OMVORMER"
+    },
+    "pathObj": {
+      "path": "/Mode",
+      "type": "enum",
+      "name": "Switch Position",
+      "enum": {
+        "1": "Charger Only",
+        "2": "Inverter Only",
+        "3": "On",
+        "4": "Off"
+      }
+    },
+    "name": "vebusMode",
+    "onlyChanges": false,
+    "roundValues": "no",
+    "id": "e1d000000000011f",
+    "z": "e1d0000000000001",
+    "x": 170,
+    "y": 660,
+    "wires": [
+      [
+        "e1d0000000000107"
+      ]
+    ]
+  },
+  {
+    "id": "e1d0000000000107",
+    "type": "function",
+    "name": "Waarde opslaan",
+    "func": "const v = flow.get('v') || {};\nv[msg.topic] = msg.payload;\nflow.set('v', v);\nflow.set('lastUpdate', Date.now());\nreturn null;",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "z": "e1d0000000000001",
+    "x": 720,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "type": "comment",
+    "name": "3. Webpagina en API  —  open /energie in je browser",
+    "info": "",
+    "id": "e1d0000000000121",
+    "z": "e1d0000000000001",
+    "x": 240,
+    "y": 740,
+    "wires": []
+  },
+  {
+    "type": "http in",
+    "name": "",
+    "url": "/energie",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "id": "e1d0000000000124",
+    "z": "e1d0000000000001",
+    "x": 130,
+    "y": 780,
+    "wires": [
+      [
+        "e1d0000000000123"
+      ]
+    ]
+  },
+  {
+    "id": "e1d0000000000123",
+    "type": "template",
+    "name": "Dashboard-pagina",
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "plain",
+    "template": "<!DOCTYPE html>\n<html lang=\"nl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Energieoverzicht</title>\n<style>\n  :root {\n    --bg: #f3f6f5; --card: #ffffff; --text: #16211d; --muted: #6b7873;\n    --line: #e4ebe8; --green: #127a5c; --green-soft: #e8f5ef; --green-bar: #7fc4ac;\n    --orange: #e0954a; --red: #c8553d; --shadow: 0 1px 2px rgba(16,40,30,.04), 0 4px 16px rgba(16,40,30,.04);\n  }\n  [data-theme=\"dark\"] {\n    --bg: #0f1513; --card: #18211e; --text: #e8efec; --muted: #93a39d;\n    --line: #26332e; --green: #3fb28a; --green-soft: #1d3029; --green-bar: #3d7d68;\n    --orange: #d9893e; --shadow: none;\n  }\n  * { box-sizing: border-box; }\n  body { margin: 0; background: var(--bg); color: var(--text);\n    font: 15px/1.4 -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; }\n  .wrap { max-width: 1160px; margin: 0 auto; padding: 32px 20px 48px; }\n  header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }\n  .logo { width: 56px; height: 56px; border-radius: 14px; background: #10221c; color: #fff;\n    display: grid; place-items: center; font-size: 30px; font-weight: 800; }\n  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }\n  h1 { margin: 2px 0 0; font-size: 30px; letter-spacing: -.01em; }\n  h2 { margin: 4px 0 0; font-size: 24px; }\n  .spacer { flex: 1; }\n  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 8px; vertical-align: middle; }\n  .dot.off { background: var(--red); }\n  .dot.warn { background: var(--orange); }\n  .btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px;\n    padding: 8px 14px; font: inherit; cursor: pointer; }\n  .grid { display: grid; gap: 20px; }\n  .row-top { grid-template-columns: 1.5fr 1fr; }\n  .row-tiles { grid-template-columns: repeat(4, 1fr); }\n  .card { background: var(--card); border-radius: 18px; padding: 24px 28px; box-shadow: var(--shadow); border: 1px solid var(--line); }\n  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px;\n    background: var(--green-soft); color: var(--green); margin-left: 10px; letter-spacing: 0; text-transform: none; vertical-align: middle; }\n  .badge.wait { background: #fdf1e4; color: #a8611d; }\n  .mode-now { display: flex; align-items: center; gap: 20px; }\n  .mode-now .big { font-size: 34px; font-weight: 700; margin: 14px 0 6px; }\n  .muted { color: var(--muted); }\n  .small { font-size: 13px; }\n  .ring { position: relative; width: 170px; height: 170px; flex: none; }\n  .ring svg { transform: rotate(-90deg); }\n  .ring .lbl { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }\n  .ring .pct { font-size: 40px; font-weight: 700; }\n  .ring .pct small { font-size: 18px; font-weight: 500; color: var(--muted); }\n  .price-big { font-size: 46px; font-weight: 700; margin-top: 18px; }\n  .price-big small { font-size: 16px; font-weight: 400; color: var(--muted); }\n  .sep { border-top: 1px solid var(--line); margin: 14px 0 12px; }\n  .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; }\n  .tile .head { display: flex; justify-content: space-between; color: var(--muted); }\n  .tile .val { font-size: 36px; font-weight: 700; margin: 18px 0 8px; }\n  .tile .val small { font-size: 18px; font-weight: 400; color: var(--muted); margin-left: 4px; }\n  .tile .icon { color: var(--green); font-size: 18px; }\n  .modes { grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }\n  .mode { display: flex; align-items: center; gap: 16px; text-align: left; padding: 20px; border-radius: 14px;\n    border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font: inherit; }\n  .mode:hover { border-color: var(--green); }\n  .mode .ico { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: none;\n    background: var(--green-soft); color: var(--green); font-size: 20px; }\n  .mode b { display: block; font-size: 16px; }\n  .mode .chev { margin-left: auto; color: var(--muted); font-size: 18px; }\n  .mode.active { background: var(--green-soft); border: 2px solid var(--green); }\n  .mode.active .ico { background: var(--green); color: #fff; }\n  .mode.active .chev { color: var(--green); }\n  .mode.pending { border: 2px dashed var(--orange); }\n  .tabs { display: flex; background: var(--bg); border-radius: 12px; padding: 4px; }\n  .tabs button { border: 0; background: transparent; color: var(--muted); font: inherit; padding: 8px 18px;\n    border-radius: 9px; cursor: pointer; text-align: center; }\n  .tabs button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }\n  .tabs button small { display: block; font-size: 11px; }\n  .stats { display: grid; grid-template-columns: repeat(3, 1fr) 1fr; margin-top: 20px; }\n  .stats .v { font-size: 22px; margin-top: 4px; }\n  .stats .low { color: var(--green); }\n  .stats .last { text-align: right; border-left: 1px solid var(--line); }\n  #chart { width: 100%; height: 280px; display: block; margin-top: 18px; }\n  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); align-items: center; flex-wrap: wrap; }\n  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }\n  dialog { border: 0; border-radius: 18px; padding: 26px 28px; background: var(--card); color: var(--text);\n    width: min(440px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.25); }\n  dialog::backdrop { background: rgba(10,20,16,.45); }\n  dialog label { display: block; margin: 16px 0 4px; font-size: 14px; color: var(--muted); }\n  dialog input { width: 100%; padding: 10px 12px; font: inherit; border-radius: 10px; border: 1px solid var(--line);\n    background: var(--bg); color: var(--text); }\n  .primary { background: var(--green); color: #fff; border-color: var(--green); }\n  .warnbox { background: #fdf1e4; color: #7a4512; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 14px; }\n  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10221c; color: #fff;\n    padding: 10px 18px; border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; }\n  .toast.show { opacity: 1; }\n  @media (max-width: 900px) {\n    .row-top { grid-template-columns: 1fr; }\n    .row-tiles { grid-template-columns: repeat(2, 1fr); }\n    .modes { grid-template-columns: 1fr; }\n    .stats { grid-template-columns: repeat(3, 1fr); }\n    .stats .last { display: none; }\n  }\n</style>\n</head>\n<body>\n<div class=\"wrap\">\n  <header>\n    <div class=\"logo\">ϟ</div>\n    <div>\n      <div class=\"eyebrow\">Victron ESS · Cerbo GX</div>\n      <h1>Energieoverzicht</h1>\n    </div>\n    <div class=\"spacer\"></div>\n    <div id=\"conn\"><span class=\"dot warn\"></span>Verbinden…</div>\n    <button class=\"btn\" id=\"themeBtn\">☀ Licht</button>\n  </header>\n\n  <div class=\"grid row-top\">\n    <section class=\"card\">\n      <div class=\"mode-now\">\n        <div style=\"flex:1\">\n          <div class=\"eyebrow\">Huidige bediening <span class=\"badge\" id=\"confirmBadge\">–</span></div>\n          <div class=\"big\" id=\"modeTitle\">–</div>\n          <div class=\"muted\" id=\"modeSub\">&nbsp;</div>\n          <div class=\"small\" style=\"margin-top:22px\" id=\"dessLine\"><span class=\"dot\"></span>–</div>\n        </div>\n        <div class=\"ring\">\n          <svg width=\"170\" height=\"170\" viewBox=\"0 0 170 170\">\n            <circle cx=\"85\" cy=\"85\" r=\"72\" fill=\"none\" stroke=\"var(--line)\" stroke-width=\"9\"/>\n            <circle id=\"ringArc\" cx=\"85\" cy=\"85\" r=\"72\" fill=\"none\" stroke=\"var(--green)\" stroke-width=\"9\"\n                    stroke-linecap=\"round\" stroke-dasharray=\"452.4\" stroke-dashoffset=\"452.4\"/>\n          </svg>\n          <div class=\"lbl\">\n            <div class=\"eyebrow\">Accu</div>\n            <div class=\"pct\"><span id=\"soc\">–</span><small>%</small></div>\n            <div class=\"small muted\" id=\"battState\">–</div>\n          </div>\n        </div>\n      </div>\n    </section>\n\n    <section class=\"card\">\n      <div class=\"eyebrow\">Netstroom · dit kwartier</div>\n      <div class=\"price-big\"><span id=\"priceNow\">–</span> <small>/ kWh</small></div>\n      <div class=\"muted\" id=\"priceSlot\">&nbsp;</div>\n      <div class=\"sep\"></div>\n      <div class=\"between small muted\"><span><span class=\"dot\"></span>Contractprijs netafname</span><span id=\"clock\"></span></div>\n    </section>\n  </div>\n\n  <div class=\"grid row-tiles\" style=\"margin-top:20px\">\n    <section class=\"card tile\"><div class=\"head\"><span>Netvermogen</span><span class=\"icon\">⟷</span></div>\n      <div class=\"val\"><span id=\"gridP\">–</span><small>W</small></div><div class=\"small muted\" id=\"gridSub\">&nbsp;</div></section>\n    <section class=\"card tile\"><div class=\"head\"><span>Accuvermogen</span><span class=\"icon\">▰</span></div>\n      <div class=\"val\"><span id=\"battP\">–</span><small>W</small></div><div class=\"small muted\" id=\"battSub\">&nbsp;</div></section>\n    <section class=\"card tile\"><div class=\"head\"><span>Verbruik</span><span class=\"icon\">⌂</span></div>\n      <div class=\"val\"><span id=\"consP\">–</span><small>W</small></div><div class=\"small muted\">Totaal over de drie fasen</div></section>\n    <section class=\"card tile\"><div class=\"head\"><span>Zonne-energie</span><span class=\"icon\">☀</span></div>\n      <div class=\"val\"><span id=\"pvP\">–</span><small>W</small></div><div class=\"small muted\">Productie van de PV</div></section>\n  </div>\n\n  <section class=\"card\" style=\"margin-top:20px\">\n    <div class=\"between\">\n      <div><div class=\"eyebrow\">Jij kiest de stand</div><h2>Accu bediening</h2></div>\n      <div class=\"small muted\" id=\"overrideLine\">◷ –</div>\n    </div>\n    <div class=\"grid modes\" id=\"modes\"></div>\n    <div class=\"between small muted\" style=\"margin-top:20px\">\n      <span id=\"gridAvail\"><span class=\"dot\"></span>–</span>\n      <span id=\"setLine\">–</span>\n    </div>\n  </section>\n\n  <section class=\"card\" style=\"margin-top:20px\">\n    <div class=\"between\">\n      <div><div class=\"eyebrow\">Elk kwartier in beeld</div><h2>Stroomprijzen</h2></div>\n      <div class=\"tabs\">\n        <button id=\"tabToday\" class=\"on\">Vandaag<small id=\"dToday\"></small></button>\n        <button id=\"tabTomorrow\">Morgen<small id=\"dTomorrow\"></small></button>\n      </div>\n    </div>\n    <div class=\"stats\">\n      <div><div class=\"small muted\">Laagste</div><div class=\"v low\" id=\"pLow\">–</div></div>\n      <div><div class=\"small muted\">Gemiddeld</div><div class=\"v\" id=\"pAvg\">–</div></div>\n      <div><div class=\"small muted\">Hoogste</div><div class=\"v\" id=\"pHigh\">–</div></div>\n      <div class=\"last\"><div class=\"small muted\" id=\"pSelSlot\">&nbsp;</div><div class=\"v\" id=\"pSel\">–</div></div>\n    </div>\n    <svg id=\"chart\"></svg>\n    <div class=\"between\" style=\"margin-top:10px\">\n      <div class=\"legend\">ct/kWh <span><i style=\"background:var(--green-bar)\"></i>Lager</span>\n        <span><i style=\"background:var(--orange)\"></i>Hoger</span><span><i style=\"background:var(--green)\"></i>Huidig kwartier</span></div>\n      <div class=\"legend\" id=\"priceInfo\"></div>\n    </div>\n    <div class=\"sep\"></div>\n    <div class=\"between small muted\"><span id=\"builtAt\"></span><span id=\"priceNote\"></span></div>\n  </section>\n</div>\n\n<dialog id=\"dlg\">\n  <div class=\"eyebrow\">Stand wijzigen</div>\n  <h2 id=\"dlgTitle\"></h2>\n  <div class=\"muted\" id=\"dlgDesc\" style=\"margin-top:6px\"></div>\n  <div id=\"dlgFields\"></div>\n  <div id=\"dlgWarn\"></div>\n  <div style=\"display:flex; gap:10px; justify-content:flex-end; margin-top:22px\">\n    <button class=\"btn\" id=\"dlgCancel\">Annuleren</button>\n    <button class=\"btn primary\" id=\"dlgOk\">Activeren</button>\n  </div>\n</dialog>\n<div class=\"toast\" id=\"toast\"></div>\n\n<script>\n(function () {\n  const BASE = location.pathname.replace(/\\/+$/, '');           // bv. /energie\n  const DEMO = /[?&]demo=1/.test(location.search) || location.protocol === 'file:';\n  const $ = (id) => document.getElementById(id);\n  const fmtW = (v) => v == null || isNaN(v) ? '–' : Math.round(v).toLocaleString('nl-NL');\n  const fmtE = (v, d = 4) => v == null ? '–' : '€ ' + v.toFixed(d).replace('.', ',');\n  const pad = (n) => String(n).padStart(2, '0');\n  const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());\n\n  const MODES = [\n    { id: 'dess',     ico: '☼', title: '(DESS) Automatisch',          sub: 'Dynamische planning via DESS' },\n    { id: 'charge',   ico: '⇩', title: 'Geforceerd laden',            sub: 'Accu laden vanuit het net',    field: 'chargeW' },\n    { id: 'discharge',ico: '⇧', title: 'Geforceerd ontladen',         sub: 'Verbruik voeden · terugleveren', field: 'dischargeW' },\n    { id: 'pause',    ico: '⏸', title: 'Accupauze (passthrough)',     sub: 'Net naar verbruik · accu rust' },\n    { id: 'offgrid',  ico: '⌂', title: 'Eilandbedrijf (offgrid)',     sub: 'Net los · voeding via AC-out',\n      warn: 'Let op: de omvormer koppelt het net los en draait alleen op de accu. Zware verbruikers kunnen de accu snel leegtrekken.' },\n    { id: 'reserve',  ico: '⛨', title: 'Noodstroomreserve (volladen)', sub: 'Opladen en bewaren voor uitval' },\n  ];\n  const modeById = Object.fromEntries(MODES.map((m) => [m.id, m]));\n\n  // ---------- thema ----------\n  const setTheme = (t) => { document.documentElement.dataset.theme = t; $('themeBtn').textContent = t === 'dark' ? '☾ Donker' : '☀ Licht'; localStorage.setItem('theme', t); };\n  setTheme(localStorage.getItem('theme') || 'light');\n  $('themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');\n\n  // ---------- accu-standen ----------\n  let state = null, pendingMode = null;\n  $('modes').innerHTML = MODES.map((m) => `\n    <button class=\"mode\" data-id=\"${m.id}\">\n      <span class=\"ico\">${m.ico}</span>\n      <span><b>${m.title}</b><span class=\"small muted\">${m.sub}</span></span>\n      <span class=\"chev\">›</span>\n    </button>`).join('');\n  $('modes').addEventListener('click', (e) => {\n    const b = e.target.closest('.mode'); if (!b) return;\n    openDialog(modeById[b.dataset.id]);\n  });\n\n  function openDialog(m) {\n    $('dlgTitle').textContent = m.title;\n    $('dlgDesc').textContent = m.sub;\n    const cfg = (state && state.cfg) || {};\n    $('dlgFields').innerHTML = m.field\n      ? `<label for=\"dlgW\">${m.field === 'chargeW' ? 'Laadvermogen' : 'Ontlaadvermogen'} (W)</label>\n         <input id=\"dlgW\" type=\"number\" min=\"0\" step=\"100\" value=\"${cfg[m.field] || 3000}\">` : '';\n    $('dlgWarn').innerHTML = m.warn ? `<div class=\"warnbox\">${m.warn}</div>` : '';\n    $('dlgOk').onclick = () => { $('dlg').close(); applyMode(m.id, m.field ? Number($('dlgW').value) : undefined, m.field); };\n    $('dlg').showModal();\n  }\n  $('dlgCancel').onclick = () => $('dlg').close();\n\n  async function applyMode(id, watts, field) {\n    pendingMode = id; render();\n    const body = { mode: id };\n    if (field) body[field] = watts;\n    try {\n      if (DEMO) { Object.assign(demo, { mode: id }, field ? { [field]: watts } : {}); }\n      else {\n        const r = await fetch(BASE + '/api/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });\n        if (!r.ok) throw new Error(await r.text());\n      }\n      toast(modeById[id].title + ' wordt geactiveerd…');\n    } catch (err) { pendingMode = null; toast('Mislukt: ' + err.message); }\n    poll();\n  }\n\n  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3000); }\n\n  // ---------- live data ----------\n  async function poll() {\n    try {\n      state = DEMO ? demoState() : await (await fetch(BASE + '/api/state', { cache: 'no-store' })).json();\n      const age = (Date.now() - (state.lastUpdate || 0)) / 1000;\n      $('conn').innerHTML = age < 30 ? '<span class=\"dot\"></span>Live verbonden' : '<span class=\"dot warn\"></span>Geen verse Victron-data';\n    } catch (e) {\n      $('conn').innerHTML = '<span class=\"dot off\"></span>Niet verbonden';\n    }\n    render();\n  }\n\n  function render() {\n    if (!state) return;\n    const s = state, m = modeById[s.mode] || null;\n    if (pendingMode && s.mode === pendingMode && s.confirmed) pendingMode = null;\n    $('modeTitle').textContent = m ? m.title : 'Onbekend';\n    $('modeSub').textContent = m ? m.sub : 'Stand niet herkend';\n    const cb = $('confirmBadge');\n    if (pendingMode || !s.confirmed) { cb.textContent = 'Wordt ingesteld'; cb.className = 'badge wait'; }\n    else { cb.textContent = 'Bevestigd'; cb.className = 'badge'; }\n    $('dessLine').innerHTML = s.dessMode === 1\n      ? '<span class=\"dot\"></span>DESS actief' + (s.dessTargetSoc != null ? ' · doel-SOC ' + Math.round(s.dessTargetSoc) + '%' : '')\n      : '<span class=\"dot warn\"></span>DESS uit';\n\n    const soc = s.soc == null ? null : Math.max(0, Math.min(100, s.soc));\n    $('soc').textContent = soc == null ? '–' : Math.round(soc);\n    $('ringArc').setAttribute('stroke-dashoffset', 452.4 * (1 - (soc || 0) / 100));\n    const bp = s.battP;\n    const battWord = bp == null ? '–' : bp > 20 ? 'Wordt geladen' : bp < -20 ? 'Levert energie' : 'In rust';\n    $('battState').textContent = battWord;\n\n    $('gridP').textContent = fmtW(s.gridP);\n    $('gridSub').textContent = s.gridP == null ? '' : s.gridP > 20 ? 'Afname van het net' : s.gridP < -20 ? 'Terug naar het net' : 'In balans';\n    $('battP').textContent = fmtW(bp);\n    $('battSub').textContent = battWord;\n    $('consP').textContent = fmtW(s.consP);\n    $('pvP').textContent = fmtW(s.pvP);\n\n    document.querySelectorAll('.mode').forEach((b) => {\n      const id = b.dataset.id;\n      b.classList.toggle('active', id === s.mode && !pendingMode);\n      b.classList.toggle('pending', id === pendingMode);\n      b.querySelector('.chev').textContent = id === s.mode && !pendingMode ? '✓' : '›';\n    });\n    $('overrideLine').textContent = s.mode === 'dess' ? '◷ Geen handmatige override' : '◷ Handmatige override actief';\n    const onGrid = s.acSource === 1 || s.acSource === 3;\n    $('gridAvail').innerHTML = onGrid ? '<span class=\"dot\"></span>Net beschikbaar'\n      : s.acSource === 240 ? '<span class=\"dot warn\"></span>Omvormer draait los van het net'\n      : '<span class=\"dot off\"></span>Geen net gedetecteerd';\n    const cfg = s.cfg || {};\n    $('setLine').textContent = 'Ingesteld: laden ' + fmtW(cfg.chargeW) + ' W · ontladen ' + fmtW(cfg.dischargeW) + ' W';\n  }\n\n  // ---------- prijzen ----------\n  let prices = [], day = 0, step = 15;\n  async function loadPrices() {\n    try {\n      const r = DEMO ? demoPrices() : await (await fetch(BASE + '/api/prices', { cache: 'no-store' })).json();\n      prices = (r.prices || []).map((p) => ({ t: new Date(p.t), p: p.p })).sort((a, b) => a.t - b.t);\n      if (prices.length > 1) step = Math.round((prices[1].t - prices[0].t) / 60000) || 60;\n      $('priceInfo').textContent = '';\n      $('builtAt').textContent = r.fetched ? 'Bijgewerkt ' + hm(new Date(r.fetched)) : '';\n      $('priceNote').textContent = r.note || '';\n    } catch (e) { $('priceNote').textContent = 'Prijzen konden niet geladen worden'; }\n    renderPrices();\n  }\n\n  function dayStart(offset) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + offset); return d; }\n  function quarters(offset) {\n    // altijd 96 kwartieren; uurprijzen worden over 4 kwartieren verdeeld\n    const start = dayStart(offset), out = [];\n    for (let i = 0; i < 96; i++) {\n      const t = new Date(start.getTime() + i * 15 * 60000);\n      let hit = null;\n      for (const p of prices) { if (p.t <= t && t < new Date(p.t.getTime() + step * 60000)) { hit = p; break; } }\n      out.push({ t, p: hit ? hit.p : null });\n    }\n    return out;\n  }\n\n  function renderPrices() {\n    const now = new Date();\n    const dToday = dayStart(0), dTom = dayStart(1);\n    const dfmt = (d) => d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });\n    $('dToday').textContent = dfmt(dToday); $('dTomorrow').textContent = dfmt(dTom);\n\n    // huidige prijs bovenaan\n    const qNow = quarters(0).find((q) => q.t <= now && now < new Date(q.t.getTime() + 900000));\n    if (qNow && qNow.p != null) {\n      $('priceNow').textContent = fmtE(qNow.p);\n      $('priceSlot').textContent = hm(qNow.t) + ' – ' + hm(new Date(qNow.t.getTime() + 900000));\n    } else { $('priceNow').textContent = '–'; $('priceSlot').textContent = 'Geen prijs bekend'; }\n\n    const qs = quarters(day), vals = qs.filter((q) => q.p != null).map((q) => q.p);\n    const svg = $('chart');\n    if (!vals.length) {\n      svg.innerHTML = `<text x=\"50%\" y=\"50%\" text-anchor=\"middle\" fill=\"var(--muted)\">${day ? 'Prijzen voor morgen komen meestal rond 13:00 binnen' : 'Geen prijzen beschikbaar'}</text>`;\n      ['pLow', 'pAvg', 'pHigh', 'pSel'].forEach((id) => $(id).textContent = '–');\n      return;\n    }\n    const lo = Math.min(...vals), hi = Math.max(...vals), avg = vals.reduce((a, b) => a + b, 0) / vals.length;\n    $('pLow').textContent = fmtE(lo); $('pAvg').textContent = fmtE(avg); $('pHigh').textContent = fmtE(hi);\n    const sel = day === 0 && qNow ? qNow : qs.find((q) => q.p === lo);\n    $('pSelSlot').textContent = (day === 0 ? 'Nu ' : 'Goedkoopst ') + hm(sel.t) + ' – ' + hm(new Date(sel.t.getTime() + 900000));\n    $('pSel').textContent = fmtE(sel.p);\n\n    const W = svg.clientWidth || 1000, H = 280, L = 44, R = 10, T = 10, B = 30;\n    const ct = (v) => v * 100, maxCt = Math.max(5, Math.ceil(ct(Math.max(hi, 0)) / 5) * 5), minCt = Math.min(0, Math.floor(ct(lo) / 5) * 5);\n    const y = (c) => T + (H - T - B) * (1 - (c - minCt) / (maxCt - minCt));\n    const bw = (W - L - R) / 96;\n    let g = '';\n    [minCt, Math.round((minCt + maxCt) / 2), maxCt].forEach((c) => {\n      g += `<line x1=\"${L}\" x2=\"${W - R}\" y1=\"${y(c)}\" y2=\"${y(c)}\" stroke=\"var(--line)\" stroke-dasharray=\"3 4\"/>`;\n      g += `<text x=\"${L - 8}\" y=\"${y(c) + 4}\" text-anchor=\"end\" font-size=\"12\" fill=\"var(--muted)\">${c}</text>`;\n    });\n    qs.forEach((q, i) => {\n      if (q.p == null) return;\n      const isNow = day === 0 && qNow && q.t.getTime() === qNow.t.getTime();\n      const col = isNow ? 'var(--green)' : q.p > avg ? 'var(--orange)' : 'var(--green-bar)';\n      const y0 = y(0), y1 = y(ct(q.p));\n      g += `<rect x=\"${L + i * bw + 1}\" y=\"${Math.min(y0, y1)}\" width=\"${Math.max(1, bw - 2)}\" height=\"${Math.max(1, Math.abs(y0 - y1))}\" rx=\"1.5\" fill=\"${col}\"><title>${hm(q.t)}  ${fmtE(q.p)}</title></rect>`;\n    });\n    if (day === 0) {\n      const x = L + ((now - dToday) / 86400000) * (W - L - R);\n      g += `<line x1=\"${x}\" x2=\"${x}\" y1=\"${T}\" y2=\"${H - B}\" stroke=\"var(--green)\" stroke-width=\"2\" stroke-dasharray=\"4 4\"/>`;\n    }\n    [0, 6, 12, 18, 24].forEach((h) => {\n      g += `<text x=\"${L + (h / 24) * (W - L - R)}\" y=\"${H - 8}\" text-anchor=\"${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}\" font-size=\"12\" fill=\"var(--muted)\">${pad(h)}:00</text>`;\n    });\n    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);\n    svg.innerHTML = g;\n    $('priceInfo').textContent = (step === 15 ? '96 kwartierprijzen' : 'Uurprijzen (per kwartier weergegeven)');\n  }\n  $('tabToday').onclick = () => { day = 0; $('tabToday').classList.add('on'); $('tabTomorrow').classList.remove('on'); renderPrices(); };\n  $('tabTomorrow').onclick = () => { day = 1; $('tabTomorrow').classList.add('on'); $('tabToday').classList.remove('on'); renderPrices(); };\n  window.addEventListener('resize', renderPrices);\n\n  setInterval(() => { $('clock').textContent = hm(new Date()); }, 1000);\n\n  // ---------- demo-modus (?demo=1) ----------\n  const demo = { mode: 'dess', chargeW: 8500, dischargeW: 12000 };\n  function demoState() {\n    const t = Date.now() / 1000;\n    return { lastUpdate: Date.now(), mode: demo.mode, confirmed: true, dessMode: demo.mode === 'dess' ? 1 : 0, dessTargetSoc: 40,\n      soc: 23, battP: -128 + Math.sin(t) * 5, gridP: -10, consP: 15 + Math.random() * 4, pvP: 0, acSource: demo.mode === 'offgrid' ? 240 : 1,\n      cfg: { chargeW: demo.chargeW, dischargeW: demo.dischargeW } };\n  }\n  function demoPrices() {\n    const out = [], s = dayStart(0);\n    for (let i = 0; i < 96 * 2 - 40; i++) {\n      const h = (i % 96) / 4;\n      const p = 0.36 + 0.04 * Math.sin((h - 3) / 24 * Math.PI * 2) + 0.03 * Math.exp(-((h - 8) ** 2) / 4) + 0.035 * Math.exp(-((h - 19) ** 2) / 6) + (Math.random() - .5) * 0.008;\n      out.push({ t: new Date(s.getTime() + i * 900000).toISOString(), p });\n    }\n    return { prices: out, fetched: Date.now(), note: 'Demo-gegevens' };\n  }\n\n  poll(); loadPrices();\n  setInterval(poll, 2000);\n  setInterval(loadPrices, 5 * 60000);\n  setInterval(renderPrices, 60000);\n})();\n</script>\n</body>\n</html>\n",
+    "output": "str",
+    "z": "e1d0000000000001",
+    "x": 340,
+    "y": 780,
+    "wires": [
+      [
+        "e1d0000000000122"
+      ]
+    ]
+  },
+  {
+    "id": "e1d0000000000122",
+    "type": "http response",
+    "name": "",
+    "statusCode": "",
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store"
+    },
+    "z": "e1d0000000000001",
+    "x": 560,
+    "y": 780,
+    "wires": []
+  },
+  {
+    "type": "http in",
+    "name": "",
+    "url": "/energie/api/state",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "id": "e1d0000000000129",
+    "z": "e1d0000000000001",
+    "x": 150,
+    "y": 840,
+    "wires": [
+      [
+        "e1d0000000000128"
+      ]
+    ]
+  },
+  {
+    "id": "e1d0000000000128",
+    "type": "function",
+    "name": "Status samenstellen",
+    "func": "const v = flow.get('v') || {};\nconst cfg = flow.get('cfg') || {};\nconst sum = (...k) => { let t = 0, any = false; for (const x of k) if (typeof v[x] === 'number') { t += v[x]; any = true; } return any ? t : null; };\n\n// Welke stand staat er echt ingesteld? (afgeleid uit de Victron-waarden)\nfunction detect() {\n    if (v.vebusMode === 2) return 'offgrid';\n    if (v.essState === 9) return 'reserve';\n    if (v.dessMode === 1 || v.dessMode === 4) return 'dess';\n    if (v.maxDischarge === 0 && v.dvccCurrent === 0) return 'pause';\n    if (typeof v.setpoint === 'number' && v.setpoint > 200) return 'charge';\n    if (typeof v.setpoint === 'number' && v.setpoint < -200) return 'discharge';\n    return null;\n}\nconst detected = detect();\nconst chosen = flow.get('mode');\nmsg.payload = {\n    lastUpdate: flow.get('lastUpdate') || 0,\n    mode: chosen || detected,\n    detected,\n    confirmed: !!chosen ? chosen === detected : !!detected,\n    soc: v.soc ?? null,\n    battP: v.battP ?? null,\n    gridP: sum('gridL1', 'gridL2', 'gridL3'),\n    consP: sum('consL1', 'consL2', 'consL3'),\n    pvP: sum('pvDc', 'pvGridL1', 'pvGridL2', 'pvGridL3', 'pvOutL1', 'pvOutL2', 'pvOutL3'),\n    acSource: v.acSource ?? null,\n    dessMode: v.dessMode ?? null,\n    dessTargetSoc: v.dessTargetSoc ?? null,\n    raw: v,\n    cfg: { chargeW: cfg.chargeW, dischargeW: cfg.dischargeW }\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "z": "e1d0000000000001",
+    "x": 380,
+    "y": 840,
+    "wires": [
+      [
+        "e1d0000000000127"
+      ]
+    ]
+  },
+  {
+    "id": "e1d0000000000127",
+    "type": "http response",
+    "name": "",
+    "statusCode": "",
+    "headers": {
+      "cache-control": "no-store"
+    },
+    "z": "e1d0000000000001",
+    "x": 620,
+    "y": 880,
+    "wires": []
+  },
+  {
+    "type": "http in",
+    "name": "",
+    "url": "/energie/api/prices",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "id": "e1d000000000012d",
+    "z": "e1d0000000000001",
+    "x": 150,
+    "y": 900,
+    "wires": [
+      [
+        "e1d000000000012c"
+      ]
+    ]
+  },
+  {
+    "id": "e1d000000000012c",
+    "type": "function",
+    "name": "Prijzen teruggeven",
+    "func": "msg.payload = flow.get('prices') || { prices: [], note: 'Nog geen prijzen opgehaald' };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "z": "e1d0000000000001",
+    "x": 390,
+    "y": 900,
+    "wires": [
+      [
+        "e1d0000000000127"
+      ]
+    ]
+  },
+  {
+    "type": "comment",
+    "name": "4. Accu-stand toepassen  (schrijft naar de Victron-instellingen)",
+    "info": "",
+    "id": "e1d000000000012f",
+    "z": "e1d0000000000001",
+    "x": 270,
+    "y": 980,
+    "wires": []
+  },
+  {
+    "type": "http in",
+    "name": "",
+    "url": "/energie/api/mode",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "id": "e1d0000000000131",
+    "z": "e1d0000000000001",
+    "x": 140,
+    "y": 1120,
+    "wires": [
+      [
+        "e1d0000000000130"
+      ]
+    ]
+  },
+  {
+    "type": "victron-output-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/DynamicEss/Mode",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/DynamicEss/Mode",
+      "name": "/Settings/DynamicEss/Mode",
+      "type": "enum",
+      "enum": {
+        "0": "Off",
+        "1": "Auto",
+        "4": "Node-RED"
+      }
+    },
+    "name": "DESS-modus",
+    "onlyChanges": false,
+    "id": "e1d0000000000132",
+    "z": "e1d0000000000001",
+    "x": 700,
+    "y": 1020,
+    "wires": []
+  },
+  {
+    "type": "victron-output-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/CGwacs/AcPowerSetPoint",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/CGwacs/AcPowerSetPoint",
+      "name": "/Settings/CGwacs/AcPowerSetPoint",
+      "type": "integer"
+    },
+    "name": "Net-setpoint",
+    "onlyChanges": false,
+    "id": "e1d0000000000133",
+    "z": "e1d0000000000001",
+    "x": 700,
+    "y": 1060,
+    "wires": []
+  },
+  {
+    "type": "victron-output-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/CGwacs/MaxChargePower",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/CGwacs/MaxChargePower",
+      "name": "/Settings/CGwacs/MaxChargePower",
+      "type": "integer"
+    },
+    "name": "Max laadvermogen",
+    "onlyChanges": false,
+    "id": "e1d0000000000134",
+    "z": "e1d0000000000001",
+    "x": 700,
+    "y": 1100,
+    "wires": []
+  },
+  {
+    "type": "victron-output-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/CGwacs/MaxDischargePower",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/CGwacs/MaxDischargePower",
+      "name": "/Settings/CGwacs/MaxDischargePower",
+      "type": "integer"
+    },
+    "name": "Max ontlaadvermogen",
+    "onlyChanges": false,
+    "id": "e1d0000000000135",
+    "z": "e1d0000000000001",
+    "x": 700,
+    "y": 1140,
+    "wires": []
+  },
+  {
+    "type": "victron-output-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/CGwacs/BatteryLife/State",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/CGwacs/BatteryLife/State",
+      "name": "/Settings/CGwacs/BatteryLife/State",
+      "type": "enum",
+      "enum": {
+        "1": "Optimized w/ BatteryLife",
+        "9": "Keep batteries charged",
+        "10": "Optimized w/o BatteryLife"
+      }
+    },
+    "name": "ESS-stand",
+    "onlyChanges": false,
+    "id": "e1d0000000000136",
+    "z": "e1d0000000000001",
+    "x": 700,
+    "y": 1180,
+    "wires": []
+  },
+  {
+    "type": "victron-output-custom",
+    "service": "com.victronenergy.settings",
+    "path": "/Settings/SystemSetup/MaxChargeCurrent",
+    "serviceObj": {
+      "service": "com.victronenergy.settings",
+      "name": "com.victronenergy.settings"
+    },
+    "pathObj": {
+      "path": "/Settings/SystemSetup/MaxChargeCurrent",
+      "name": "/Settings/SystemSetup/MaxChargeCurrent",
+      "type": "float"
+    },
+    "name": "DVCC max laadstroom",
+    "onlyChanges": false,
+    "id": "e1d0000000000137",
+    "z": "e1d0000000000001",
+    "x": 700,
+    "y": 1220,
+    "wires": []
+  },
+  {
+    "type": "victron-output-vebus",
+    "service": "com.victronenergy.vebus/276",
+    "path": "/Mode",
+    "serviceObj": {
+      "service": "com.victronenergy.vebus/276",
+      "name": "MultiPlus/Quattro — KIES JE OMVORMER"
+    },
+    "pathObj": {
+      "path": "/Mode",
+      "type": "enum",
+      "name": "Switch Position",
+      "enum": {
+        "1": "Charger Only",
+        "2": "Inverter Only",
+        "3": "On",
+        "4": "Off"
+      },
+      "writable": true
+    },
+    "initial": "",
+    "name": "Omvormer-modus",
+    "id": "e1d0000000000138",
+    "z": "e1d0000000000001",
+    "x": 700,
+    "y": 1260,
+    "wires": []
+  },
+  {
+    "type": "http response",
+    "name": "",
+    "statusCode": "",
+    "headers": {},
+    "id": "e1d0000000000139",
+    "z": "e1d0000000000001",
+    "x": 690,
+    "y": 1300,
+    "wires": []
+  },
+  {
+    "id": "e1d0000000000130",
+    "type": "function",
+    "name": "Stand toepassen",
+    "func": "const cfg = flow.get('cfg') || {};\nconst b = msg.req && msg.req.body || {};\nconst mode = b.mode;\nconst valid = ['dess', 'charge', 'discharge', 'pause', 'offgrid', 'reserve'];\nconst res = { payload: {}, res: msg.res, req: msg.req };\nif (!valid.includes(mode)) {\n    res.statusCode = 400; res.payload = { error: 'Onbekende stand: ' + mode };\n    return [null, null, null, null, null, null, null, res];\n}\nconst clamp = (w) => Math.max(0, Math.min(30000, Math.round(Number(w) || 0)));\nif (b.chargeW != null) cfg.chargeW = clamp(b.chargeW);\nif (b.dischargeW != null) cfg.dischargeW = clamp(b.dischargeW);\nflow.set('cfg', cfg);\n\n// Basis: alles terug naar \"normaal\"\nconst w = {\n    dessMode: 0,\n    setpoint: cfg.normalSetpoint ?? 30,\n    maxCharge: -1,\n    maxDischarge: -1,\n    essState: cfg.normalEssState ?? 10,\n    dvccCurrent: cfg.normalDvccCurrent ?? -1,\n    vebusMode: 3\n};\nswitch (mode) {\n    case 'dess':      w.dessMode = 1; break;\n    case 'charge':    w.setpoint = cfg.chargeW; w.maxCharge = cfg.chargeW; break;\n    case 'discharge': w.setpoint = -cfg.dischargeW; w.maxDischarge = cfg.dischargeW; break;\n    case 'pause':     w.maxDischarge = 0; w.dvccCurrent = 0; break;\n    case 'offgrid':   w.vebusMode = 2; break;\n    case 'reserve':   w.essState = 9; break;\n}\nflow.set('mode', mode);\nnode.status({ fill: 'blue', shape: 'dot', text: mode + ' @ ' + new Date().toLocaleTimeString() });\nres.payload = { ok: true, mode, written: w };\nconst m = (v) => ({ payload: v });\n// Volgorde: DESS uit/aan eerst, omvormer als laatste\nreturn [m(w.dessMode), m(w.setpoint), m(w.maxCharge), m(w.maxDischarge),\n        m(w.essState), m(w.dvccCurrent), m(w.vebusMode), res];",
+    "outputs": 8,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "z": "e1d0000000000001",
+    "x": 380,
+    "y": 1120,
+    "wires": [
+      [
+        "e1d0000000000132"
+      ],
+      [
+        "e1d0000000000133"
+      ],
+      [
+        "e1d0000000000134"
+      ],
+      [
+        "e1d0000000000135"
+      ],
+      [
+        "e1d0000000000136"
+      ],
+      [
+        "e1d0000000000137"
+      ],
+      [
+        "e1d0000000000138"
+      ],
+      [
+        "e1d0000000000139"
+      ]
+    ],
+    "outputLabels": [
+      "DESS-modus",
+      "Net-setpoint",
+      "Max laden",
+      "Max ontladen",
+      "ESS-stand",
+      "DVCC laadstroom",
+      "Omvormer",
+      "HTTP-antwoord"
+    ]
+  },
+  {
+    "type": "comment",
+    "name": "5. Stroomprijzen ophalen via EnergyZero (elk kwartier + bij start)",
+    "info": "",
+    "id": "e1d000000000013b",
+    "z": "e1d0000000000001",
+    "x": 270,
+    "y": 1380,
+    "wires": []
+  },
+  {
+    "type": "inject",
+    "name": "Elk kwartier",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "900",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "5",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "id": "e1d000000000013e",
+    "z": "e1d0000000000001",
+    "x": 130,
+    "y": 1420,
+    "wires": [
+      [
+        "e1d0000000000103"
+      ]
+    ]
+  },
+  {
+    "id": "e1d0000000000103",
+    "type": "function",
+    "name": "URL maken",
+    "func": "const now = new Date();\nconst from = new Date(now.getTime() - 30 * 3600e3);   // ruim: gisteren t/m morgen\nconst till = new Date(now.getTime() + 48 * 3600e3);\nmsg.url = 'https://api.energyzero.nl/v1/energyprices'\n    + '?fromDate=' + from.toISOString() + '&tillDate=' + till.toISOString()\n    + '&interval=4&usageType=1&inclBtw=true';\nmsg.method = 'GET';\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "z": "e1d0000000000001",
+    "x": 320,
+    "y": 1440,
+    "wires": [
+      [
+        "e1d000000000013c"
+      ]
+    ]
+  },
+  {
+    "id": "e1d000000000013c",
+    "type": "http request",
+    "name": "EnergyZero",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "z": "e1d0000000000001",
+    "x": 500,
+    "y": 1440,
+    "wires": [
+      [
+        "e1d000000000013d"
+      ]
+    ]
+  },
+  {
+    "id": "e1d000000000013d",
+    "type": "function",
+    "name": "Prijzen opslaan",
+    "func": "const cfg = flow.get('cfg') || {};\nconst extra = (cfg.inkoopOpslag || 0) + (cfg.energiebelasting || 0);\nconst list = (msg.payload && (msg.payload.Prices || msg.payload.prices)) || [];\nif (msg.statusCode !== 200 || !list.length) {\n    node.status({ fill: 'red', shape: 'ring', text: 'fout: ' + msg.statusCode });\n    return null;   // oude prijzen blijven staan\n}\nconst prices = list.map(p => ({ t: p.readingDate, p: +(p.price + extra).toFixed(5) }));\nflow.set('prices', {\n    prices,\n    fetched: Date.now(),\n    note: 'EnergyZero-marktprijs incl. btw + opslag + energiebelasting (zie Instellingen)'\n});\nnode.status({ fill: 'green', shape: 'dot', text: prices.length + ' prijzen' });\nreturn null;",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "z": "e1d0000000000001",
+    "x": 690,
+    "y": 1440,
+    "wires": []
+  },
+  {
+    "id": "victron-client-id",
+    "type": "victron-client",
+    "showValues": true,
+    "contextStore": true,
+    "enablePolling": false,
+    "name": ""
+  }
+]
